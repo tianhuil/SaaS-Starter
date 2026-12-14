@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+
+const email = process.env.MOCKATOO_TEST_EMAIL;
+const password = process.env.MOCKATOO_TEST_PASSWORD;
+
+test("redirects GitHub sign-in to Mockatoo", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+
+  await expect(page).toHaveURL(
+    /https:\/\/app\.mockatoo\.globalunderdog\.com\/github\/login/,
+  );
+});
+
+test("signs in with GitHub through Mockatoo", async ({ page }) => {
+  test.skip(!email || !password, "Mockatoo credentials are not configured");
+
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+  await page.waitForURL(
+    /https:\/\/app\.mockatoo\.globalunderdog\.com\/github\/login/,
+  );
+  await page.locator("#email").fill(email as string);
+  await page.locator("#password").fill(password as string);
+  await page.getByRole("button", { name: "Log in with password" }).click();
+  await page.getByRole("button", { name: "Authorize" }).click();
+
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(
+    page.getByRole("heading", { name: "Account overview" }),
+  ).toBeVisible();
+});
